@@ -5,11 +5,45 @@ namespace App\Filament\Resources\InvoiceResource\Pages;
 use App\Filament\Resources\InvoiceResource;
 use App\Services\DocumentNumberService;
 use App\Services\Sms\NotifySmsService;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateInvoice extends CreateRecord
 {
     protected static string $resource = InvoiceResource::class;
+
+    protected bool $checkoutAfterCreate = false;
+
+    protected function getFormActions(): array
+    {
+        return [
+            $this->getCreateFormAction(),
+
+            Action::make('createAndCheckout')
+                ->label('Create & Checkout')
+                ->icon('heroicon-o-credit-card')
+                ->color('success')
+                ->action(function (): void {
+                    $this->checkoutAfterCreate = true;
+
+                    $this->create();
+                }),
+
+            $this->getCancelFormAction(),
+        ];
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        if ($this->checkoutAfterCreate) {
+            return $this->getResource()::getUrl('edit', [
+                'record' => $this->record,
+                'checkout' => 1,
+            ]);
+        }
+
+        return parent::getRedirectUrl();
+    }
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {

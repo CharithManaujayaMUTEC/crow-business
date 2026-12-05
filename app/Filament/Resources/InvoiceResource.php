@@ -6,6 +6,7 @@ use Filament\Support\Icons\Heroicon;
 use BackedEnum;
 use UnitEnum;
 
+use App\Filament\Actions\CheckoutInvoiceAction;
 use App\Filament\Resources\InvoiceResource\Pages;
 use App\Models\Invoice;
 use App\Models\Product;
@@ -296,6 +297,8 @@ class InvoiceResource extends Resource
                 CreateAction::make(),
             ])
             ->recordActions([
+                CheckoutInvoiceAction::make(),
+
                 EditAction::make(),
 
                 Action::make('pdf')

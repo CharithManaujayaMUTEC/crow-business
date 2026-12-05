@@ -16,6 +16,7 @@ class Payment extends Model
         'method',
         'reference',
         'notes',
+        'payment_slip_path',
     ];
 
     protected $casts = [
