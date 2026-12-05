@@ -41,8 +41,14 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('Crow.lk Business Admin')
 
             ->colors([
-                'primary' => Color::Orange,
+                'primary' => [
+                    50 => '#fffbeb', 100 => '#fef3c7', 200 => '#fde68a', 300 => '#fcd34d',
+                    400 => '#f5c518', 500 => '#d4a017', 600 => '#b8860b', 700 => '#92400e',
+                    800 => '#78350f', 900 => '#451a03', 950 => '#2a0f02',
+                ],
+                'gray' => Color::Zinc,
             ])
+            ->darkMode(false)
 
             ->viteTheme('resources/css/filament/admin/theme.css')
 

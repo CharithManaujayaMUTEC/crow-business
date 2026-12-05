@@ -132,7 +132,20 @@ class GithubSettings extends Page
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->color('gray')
                 ->action(fn () => $this->run(
-                    fn (GitHubService $s) => $s->syncRepositories() . ' repositories synced.'
+                    function (GitHubService $s): string {
+                        $count = $s->syncRepositories();
+                        $private = \App\Models\GithubRepository::where('is_private', true)->count();
+
+                        $message = "{$count} repositories synced ({$private} private).";
+
+                        if ($private === 0) {
+                            $message .= ' No private repositories were returned - the token cannot see them. '
+                                . 'Create the token with Resource owner = the organization and Repository access = '
+                                . '"All repositories" (or select the private repos), then ask an org owner to approve it.';
+                        }
+
+                        return $message;
+                    }
                 )),
 
             Action::make('syncCommits')
