@@ -44,14 +44,14 @@ class RevenueExpenseChart extends ChartWidget
                 [
                     'label' => 'Revenue',
                     'data' => $revenue,
-                    'borderColor' => '#f5a623',
-                    'backgroundColor' => 'rgba(245, 166, 35, 0.15)',
+                    'borderColor' => '#f5c518',
+                    'backgroundColor' => 'rgba(245, 197, 24, 0.2)',
                 ],
                 [
                     'label' => 'Expenses',
                     'data' => $expenses,
-                    'borderColor' => '#ef4444',
-                    'backgroundColor' => 'rgba(239, 68, 68, 0.10)',
+                    'borderColor' => '#141414',
+                    'backgroundColor' => 'rgba(20, 20, 20, 0.06)',
                 ],
             ],
             'labels' => $labels,
