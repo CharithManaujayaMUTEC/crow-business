@@ -20,6 +20,19 @@ class EditInvoice extends EditRecord
         }
     }
 
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $before = (float) $this->record->total;
+        $data = InvoiceResource::applyItemTotals($data);
+
+        if ((float) ($data['total'] ?? 0) !== $before) {
+            $paid = (float) $this->record->payments()->sum('amount');
+            $data['balance'] = max(0, round((float) $data['total'] - $paid, 2));
+        }
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
