@@ -72,6 +72,29 @@ class NotifySmsService
         );
     }
 
+    /**
+     * Send a template with sample data to an arbitrary number (ignores the enabled flag and cooldown).
+     */
+    public function sendTemplateTest(SmsNotificationTemplate $template, string $phone): SmsLog
+    {
+        $message = $this->renderTemplate($template->message, [
+            'customer_name' => 'Test Customer',
+            'company_name' => 'Test Company',
+            'app_name' => config('app.name', 'Crow.lk'),
+            'invoice_number' => 'INV-TEST-001',
+            'balance' => '25000',
+            'balance_formatted' => '25,000.00',
+            'due_date' => now()->addDays(3)->format('d/m/Y'),
+            'days_until_due' => '3',
+        ]);
+
+        return $this->sendToPhone(
+            phone: $phone,
+            message: '[TEST] ' . $message,
+            type: 'test_' . $template->key,
+        );
+    }
+
     public function sendToPhone(
         string $phone,
         string $message,

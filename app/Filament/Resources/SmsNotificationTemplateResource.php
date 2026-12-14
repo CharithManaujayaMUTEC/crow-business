@@ -9,7 +9,10 @@ use UnitEnum;
 
 use App\Filament\Resources\SmsNotificationTemplateResource\Pages;
 use App\Models\SmsNotificationTemplate;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Notifications\Notification;
+use App\Services\Sms\NotifySmsService;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
@@ -121,13 +124,59 @@ class SmsNotificationTemplateResource extends Resource
                     ->sortable(),
             ])
             ->headerActions([
+                static::testAction(
+                    'testAll',
+                    'Test all templates',
+                    fn (array $data) => SmsNotificationTemplate::query()->orderBy('sort_order')->get(),
+                ),
                 CreateAction::make(),
             ])
             ->recordActions([
+                static::testAction(
+                    'testOne',
+                    'Send test',
+                    fn (array $data, SmsNotificationTemplate $record) => collect([$record]),
+                    true,
+                ),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
             ->defaultSort('sort_order', 'asc');
+    }
+
+    protected static function testAction(string $name, string $label, \Closure $templates, bool $record = false): Action
+    {
+        return Action::make($name)
+            ->label($label)
+            ->icon('heroicon-o-paper-airplane')
+            ->color('gray')
+            ->modalHeading($label)
+            ->modalDescription('Sends each message with sample values (prefixed [TEST]) to the number below. Disabled templates are included.')
+            ->modalSubmitActionLabel('Send')
+            ->schema([
+                TextInput::make('phone')
+                    ->label('Phone number')
+                    ->placeholder('0771234567')
+                    ->required()
+                    ->regex('/^[+\d][\d\s-]{8,15}$/'),
+            ])
+            ->action(function (array $data, ?SmsNotificationTemplate $record = null) use ($templates): void {
+                $sms = app(NotifySmsService::class);
+                $results = ['sent' => 0, 'disabled' => 0, 'failed' => 0];
+
+                foreach ($templates($data, $record) as $template) {
+                    $log = $sms->sendTemplateTest($template, $data['phone']);
+                    $results[$log->status] = ($results[$log->status] ?? 0) + 1;
+                }
+
+                $summary = collect($results)->filter()->map(fn ($n, $k) => "{$n} {$k}")->implode(', ');
+
+                $notification = Notification::make()
+                    ->title('Test messages processed')
+                    ->body($summary . ($results['disabled'] ? ' - SMS is disabled in SMS Settings, so nothing was delivered (see SMS Logs).' : ''));
+
+                ($results['failed'] ? $notification->danger() : ($results['disabled'] ? $notification->warning() : $notification->success()))->send();
+            });
     }
 
     public static function getPages(): array
