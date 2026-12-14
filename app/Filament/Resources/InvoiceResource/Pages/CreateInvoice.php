@@ -57,7 +57,9 @@ class CreateInvoice extends CreateRecord
 
     protected function afterCreate(): void
     {
-        $invoice = $this->record->load('customer');
+        // Items are saved after the invoice row, and the model recalculates totals then:
+        // reload so the SMS sees the real total instead of the initial 0.
+        $invoice = $this->record->refresh()->load('customer');
 
         if (! $invoice->customer?->phone) {
             return;
