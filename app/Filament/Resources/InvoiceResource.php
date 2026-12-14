@@ -282,34 +282,6 @@ class InvoiceResource extends Resource
         ]);
     }
     
-    /**
-     * Fill subtotal / tax / total from the line items when the totals were left at zero.
-     */
-    public static function applyItemTotals(array $data): array
-    {
-        $items = collect($data['items'] ?? []);
-
-        if ((float) ($data['total'] ?? 0) > 0 || $items->isEmpty()) {
-            return $data;
-        }
-
-        $subtotal = $items->sum(fn ($i) => (float) ($i['total'] ?? 0)
-            ?: (float) ($i['quantity'] ?? 1) * (float) ($i['unit_price'] ?? 0));
-
-        $tax = (float) ($data['tax'] ?? 0) ?: $items->sum(fn ($i) => (
-            ((float) ($i['total'] ?? 0) ?: (float) ($i['quantity'] ?? 1) * (float) ($i['unit_price'] ?? 0))
-            * (float) ($i['tax_rate'] ?? 0) / 100
-        ));
-
-        $discount = (float) ($data['discount'] ?? 0);
-
-        $data['subtotal'] = round($subtotal, 2);
-        $data['tax'] = round($tax, 2);
-        $data['total'] = round($subtotal + $tax - $discount, 2);
-
-        return $data;
-    }
-
     public static function table(Table $table): Table
     {
         return $table

@@ -49,10 +49,8 @@ class CreateInvoice extends CreateRecord
     {
         $data['number'] = app(DocumentNumberService::class)->invoice();
 
-        $data = InvoiceResource::applyItemTotals($data);
-
-        // A new invoice has no payments yet, so the balance is the full total.
-        $data['balance'] = $data['total'] ?? 0;
+        $data['balance'] = $data['balance']
+            ?? ($data['total'] ?? 0);
 
         return $data;
     }
