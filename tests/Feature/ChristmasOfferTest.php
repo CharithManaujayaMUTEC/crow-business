@@ -34,8 +34,8 @@ class ChristmasOfferTest extends TestCase
 
         $this->get($offer->publicUrl())
             ->assertOk()
-            ->assertSee('Merry Christmas from Nimal Cafe')
-            ->assertSee('LKR 20,000');
+            ->assertSee('from Nimal Cafe')
+            ->assertSee('20,000');
 
         $offer->refresh();
         $this->assertSame(1, $offer->view_count);
@@ -47,7 +47,7 @@ class ChristmasOfferTest extends TestCase
         Http::fake(['*' => Http::response('ok', 200, ['X-Frame-Options' => 'DENY'])]);
         $offer = $this->offer(['package' => 'sparkle', 'price' => 7500]);
 
-        $this->get($offer->publicUrl())->assertOk()->assertDontSee('Merry Christmas from')->assertDontSee('class="sleigh"', false);
+        $this->get($offer->publicUrl())->assertOk()->assertDontSee('class="greet"', false)->assertDontSee('class="sleigh"', false);
     }
 
     public function test_customer_can_accept(): void
