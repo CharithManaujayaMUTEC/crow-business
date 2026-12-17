@@ -36,6 +36,35 @@ class ChristmasDemoController extends Controller
         ]);
     }
 
+    public function sample(string $package = 'magic')
+    {
+        $packages = config('christmas.packages');
+        $package = array_key_exists($package, $packages) ? $package : 'magic';
+
+        $offer = new ChristmasOffer([
+            'website_url' => 'https://example.com',
+            'package' => $package,
+            'price' => $packages[$package]['price'],
+            'message' => 'Hi! We have decorated a preview of your website for Christmas. Have a look and let us know.',
+            'status' => 'sent',
+        ]);
+        $offer->token = 'sample';
+        $offer->valid_until = now()->addDays(10);
+
+        $christmas = now()->setMonth(12)->setDay(25)->startOfDay();
+        if ($christmas->isPast()) {
+            $christmas = $christmas->addYear();
+        }
+
+        return view('christmas.demo', [
+            'offer' => $offer,
+            'package' => $offer->packageConfig(),
+            'embed' => false,
+            'company' => 'Sample Company',
+            'daysLeft' => (int) now()->startOfDay()->diffInDays($christmas),
+        ]);
+    }
+
     public function respond(Request $request, string $token): JsonResponse
     {
         $data = $request->validate(['choice' => ['required', 'in:accept,decline']]);

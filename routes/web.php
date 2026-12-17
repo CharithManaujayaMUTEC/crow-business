@@ -27,3 +27,6 @@ Route::middleware(['auth'])->group(function () {
 // Public, unguessable demo link sent to customers (no login needed).
 Route::get('/christmas/{token}', [ChristmasDemoController::class, 'show'])->name('christmas.demo');
 Route::post('/christmas/{token}/respond', [ChristmasDemoController::class, 'respond'])->name('christmas.respond')->middleware('throttle:20,1');
+
+// Dummy preview of the customer page (nothing is saved). Pick a level: /christmas-sample/sparkle|festive|magic
+Route::get('/christmas-sample/{package?}', [ChristmasDemoController::class, 'sample'])->name('christmas.sample');
