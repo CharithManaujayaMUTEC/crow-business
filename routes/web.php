@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\PdfController;
+use App\Http\Controllers\ChristmasDemoController;
 
 Route::get('/', function () {
     return view('redirect-admin');
@@ -22,3 +23,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/payroll/{payroll}/payslip', [PayslipController::class, 'show'])
         ->name('payroll.payslip');
 });
+
+// Public, unguessable demo link sent to customers (no login needed).
+Route::get('/christmas/{token}', [ChristmasDemoController::class, 'show'])->name('christmas.demo');
+Route::post('/christmas/{token}/respond', [ChristmasDemoController::class, 'respond'])->name('christmas.respond')->middleware('throttle:20,1');
