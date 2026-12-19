@@ -15,6 +15,7 @@ use App\Models\Service;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -74,6 +75,12 @@ class PaymentResource extends Resource
                         ->required(),
 
                     Textarea::make('notes')
+                        ->columnSpanFull(),
+
+                    Checkbox::make('skip_sms')
+                        ->label("Don't send SMS to the customer")
+                        ->dehydrated(false)
+                        ->visibleOn('create')
                         ->columnSpanFull(),
                 ])
                 ->columns(2),

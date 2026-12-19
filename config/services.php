@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+
+    'support' => [
+        // Staff alert address for new tickets / client replies (set SUPPORT_NOTIFY_EMAIL in .env).
+        'notify_email' => env('SUPPORT_NOTIFY_EMAIL', 'hello@crow.lk'),
+    ],
+
 ];

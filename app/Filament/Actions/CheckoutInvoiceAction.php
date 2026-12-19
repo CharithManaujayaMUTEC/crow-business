@@ -5,6 +5,7 @@ namespace App\Filament\Actions;
 use App\Models\Invoice;
 use App\Services\InvoicePaymentService;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -30,6 +31,7 @@ class CheckoutInvoiceAction
                 'amount' => $service()->outstanding($record),
                 'paid_at' => now()->toDateString(),
                 'method' => 'bank',
+                'skip_sms' => false,
             ])
             ->schema(fn (Invoice $record) => [
                 TextInput::make('amount')
@@ -56,6 +58,12 @@ class CheckoutInvoiceAction
                 TextInput::make('reference'),
 
                 Textarea::make('notes'),
+
+                Checkbox::make('skip_sms')
+                    ->label("Don't send SMS to the customer")
+                    ->helperText(fn () => $record->customer?->phone
+                        ? 'A payment-received SMS goes to ' . $record->customer->phone . ' unless you tick this.'
+                        : 'This customer has no phone number, so no SMS will be sent.'),
             ])
             ->action(function (Invoice $record, array $data, $livewire = null) use ($service): void {
                 $payment = $service()->pay($record, $data);

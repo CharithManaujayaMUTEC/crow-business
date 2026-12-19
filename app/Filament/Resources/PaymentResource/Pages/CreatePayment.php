@@ -12,6 +12,9 @@ class CreatePayment extends CreateRecord
 
     protected function afterCreate(): void
     {
-        app(InvoicePaymentService::class)->afterRecorded($this->record);
+        app(InvoicePaymentService::class)->afterRecorded(
+            $this->record,
+            ! ($this->data['skip_sms'] ?? false)
+        );
     }
 }

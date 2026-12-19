@@ -61,7 +61,7 @@ class CreateInvoice extends CreateRecord
         // reload so the SMS sees the real total instead of the initial 0.
         $invoice = $this->record->refresh()->load('customer');
 
-        if (! $invoice->customer?->phone) {
+        if (($this->data['skip_sms'] ?? false) || ! $invoice->customer?->phone) {
             return;
         }
 

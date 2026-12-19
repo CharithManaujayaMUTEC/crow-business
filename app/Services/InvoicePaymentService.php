@@ -32,7 +32,7 @@ class InvoicePaymentService
             'notes' => $data['notes'] ?? null,
         ]));
 
-        $this->afterRecorded($payment);
+        $this->afterRecorded($payment, ! ($data['skip_sms'] ?? false));
 
         return $payment;
     }
@@ -40,7 +40,7 @@ class InvoicePaymentService
     /**
      * Shared by the Payments create page and the invoice checkout action.
      */
-    public function afterRecorded(Payment $payment): void
+    public function afterRecorded(Payment $payment, bool $sendSms = true): void
     {
         $invoice = Invoice::with('customer')->findOrFail($payment->invoice_id);
 
@@ -53,7 +53,7 @@ class InvoicePaymentService
 
         app(PdfDocumentService::class)->paymentSlip($payment);
 
-        if (! $invoice->customer?->phone) {
+        if (! $sendSms || ! $invoice->customer?->phone) {
             return;
         }
 

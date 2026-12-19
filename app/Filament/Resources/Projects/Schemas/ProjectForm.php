@@ -66,6 +66,16 @@ class ProjectForm
                     ->maxLength(255)
                     ->columnSpanFull(),
 
+                TextInput::make('support_token')
+                    ->label('Client support link')
+                    ->helperText('Put this behind the "Help / Report an issue" button on the client\'s site. Tickets opened from it are attached to this project and customer.')
+                    ->formatStateUsing(fn ($state) => $state ? route('support.form', $state) : null)
+                    ->readOnly()
+                    ->dehydrated(false)
+                    ->copyable()
+                    ->visibleOn('edit')
+                    ->columnSpanFull(),
+
                 DatePicker::make('start_date')
                     ->label('Start Date'),
 

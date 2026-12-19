@@ -16,6 +16,7 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -76,6 +77,12 @@ class InvoiceResource extends Resource
 
                     Textarea::make('description')
                         ->label('Description')
+                        ->columnSpanFull(),
+
+                    Checkbox::make('skip_sms')
+                        ->label("Don't send the \"invoice issued\" SMS to the customer")
+                        ->dehydrated(false)
+                        ->visibleOn('create')
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
