@@ -30,7 +30,9 @@
         /* ============ Christmas layer ============ */
         #xmas{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden;transition:opacity .6s ease}
         #xmas.off{opacity:0}
-        #xmas>*{position:absolute}
+        #xmas>*,#xmas>.lvl>*{position:absolute}
+        .lvl{display:contents}
+        #xmas[data-level="1"] .lvl2,#xmas[data-level="1"] .lvl3,#xmas[data-level="2"] .lvl3{display:none}
         .defs{position:absolute;width:0;height:0}
         .vignette{inset:0;background:radial-gradient(120% 90% at 50% 38%,transparent 55%,rgba(10,22,52,.26) 100%),linear-gradient(180deg,rgba(10,22,52,.07),transparent 14%)}
         #snow{inset:0;width:100%;height:100%;z-index:6}
@@ -143,6 +145,26 @@
         @keyframes shine{0%,55%{left:-60%}100%{left:130%}}
         .btn-no{padding:10px 8px;font-size:13px;color:#9fb0d0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9fb0d055}
         .btn-no:hover{color:#fff}
+        .ord{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;background:rgba(5,9,20,.55);backdrop-filter:blur(4px);padding:12px}
+        .ord.show{display:flex}
+        .ord-box{width:min(760px,100%);max-height:calc(100vh - 24px);overflow:auto;border-radius:24px;padding:22px;color:#fff;background:linear-gradient(180deg,#16233f,#0a1022);border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 90px -20px #000}
+        .ord-box h3{margin:0 0 4px;font-size:20px}.ord-box .sub{margin:0 0 16px;color:#9fb0d0;font-size:13.5px}
+        .pk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+        .pk label{position:relative;display:block;padding:14px;border-radius:16px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);cursor:pointer;transition:.15s}
+        .pk input{position:absolute;opacity:0}
+        .pk label:has(input:checked){border-color:#f5c04a;background:rgba(245,192,74,.12);box-shadow:0 0 0 3px rgba(245,192,74,.2)}
+        .pk b{display:block;font-size:15px}.pk .pp{font-size:19px;font-weight:800;color:#ffd36a;margin:2px 0 4px}.pk small{display:block;color:#b6c3dd;font-size:12px;line-height:1.4}
+        .pk ul{margin:8px 0 0;padding-left:16px;font-size:11.5px;color:#cbd6ec}
+        .ord-f{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+        .ord-f input,.ord-f textarea{width:100%;padding:11px 13px;border-radius:12px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:14px}
+        .ord-f textarea{grid-column:1/-1;min-height:60px}
+        .ord-f label{font-size:12px;color:#9fb0d0;display:block;margin-bottom:4px}
+        .ord-err{color:#fca5a5;font-size:13px;margin-top:8px;min-height:1em}
+        .ord-go{margin-top:12px;width:100%;padding:14px;border-radius:999px;font-weight:800;font-size:15px;background:linear-gradient(135deg,#ff4d57,#c3121f);color:#fff}
+        .ord-go[disabled]{opacity:.6}
+        .ord-x{float:right;color:#9fb0d0;font-size:22px;line-height:1}
+        .bank{margin-top:6px;font-size:13px;color:#cbd6ec;text-align:left}.bank div{display:flex;gap:8px}.bank span{color:#9fb0d0;min-width:110px}
+        @media(max-width:640px){.pk{grid-template-columns:1fr}.ord-f{grid-template-columns:1fr}}
         .done{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 6px;font-weight:600;font-size:15px;text-align:left}
         .done .ok{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#2fbf71,#15803d);box-shadow:0 8px 20px -6px #16a34aaa}
         .done .ok path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .6s .15s ease forwards}
@@ -187,7 +209,7 @@
     <span class="note-sample">Sample view · {{ parse_url($offer->website_url, PHP_URL_HOST) }}</span>
 @endif
 
-<div id="xmas" aria-hidden="true">
+<div id="xmas" aria-hidden="true" data-level="{{ $package['level'] }}">
     <svg class="defs" aria-hidden="true">
         <defs>
             <linearGradient id="gPine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f9560"/><stop offset=".55" stop-color="#16603d"/><stop offset="1" stop-color="#0a2f22"/></linearGradient>
@@ -206,7 +228,7 @@
     <canvas id="snow"></canvas>
     <div class="lights" id="lights"></div>
 
-    @if ($package['level'] >= 2)
+    <div class="lvl lvl2">
         <div class="holly l" id="hollyL"></div>
         <div class="holly r" id="hollyR"></div>
 
@@ -221,9 +243,9 @@
             @endforeach
         </div>
         <div class="greet"><span>Merry Christmas</span><small>from {{ $company }}</small></div>
-    @endif
+    </div>
 
-    @if ($package['level'] >= 3)
+    <div class="lvl lvl3">
         <div class="shoot"></div>
         <div class="sleigh" aria-hidden="true">
             <div class="trail"><i style="left:12%;top:20%"></i><i style="left:38%;top:62%;animation-delay:.4s"></i><i style="left:60%;top:30%;animation-delay:.8s"></i><i style="left:82%;top:58%;animation-delay:.2s"></i></div>
@@ -268,7 +290,7 @@
                 <svg class="gift" viewBox="0 0 64 64"><rect x="8" y="28" width="48" height="33" rx="4" fill="{{ $c }}"/><rect x="8" y="28" width="48" height="9" rx="3" fill="#000" opacity=".12"/><rect x="28" y="28" width="8" height="33" fill="{{ $r }}"/><rect x="4" y="21" width="56" height="12" rx="3" fill="{{ $c }}"/><rect x="4" y="21" width="56" height="5" rx="2.5" fill="#fff" opacity=".24"/><rect x="28" y="21" width="8" height="12" fill="{{ $r }}"/><path d="M32 21 C20 3 6 12 18 21Z M32 21 C44 3 58 12 46 21Z" fill="{{ $r }}"/><circle cx="32" cy="21" r="4.2" fill="{{ $r }}" stroke="#0002"/></svg>
             @endforeach
         </div>
-    @endif
+    </div>
 </div>
 
 <aside class="bar" id="bar">
@@ -311,6 +333,38 @@
         </div>
     @endif
 </aside>
+
+@if (! in_array($offer->status, ['accepted', 'declined'], true))
+@php
+    $packages = config('christmas.packages');
+    $pkPrices = collect($packages)->map(fn ($p, $k) => $k === $offer->package && (float) $offer->price > 0 ? (float) $offer->price : (float) $p['price']);
+@endphp
+<div class="ord" id="ord" role="dialog" aria-modal="true" aria-labelledby="ordT">
+    <form class="ord-box" id="ordForm" autocomplete="on">
+        <button type="button" class="ord-x" id="ordX" aria-label="Close">&times;</button>
+        <h3 id="ordT">Choose your package &amp; place your order</h3>
+        <p class="sub">Pick the level of decoration - the preview behind updates instantly. We'll raise your invoice right away.</p>
+        <div class="pk">
+            @foreach ($packages as $key => $pk)
+                <label>
+                    <input type="radio" name="package" value="{{ $key }}" data-level="{{ $pk['level'] }}" data-price="{{ $pkPrices[$key] }}" @checked($key === $offer->package)>
+                    <b>{{ $pk['name'] }} {{ str_repeat('★', (int) $pk['level']) }}</b>
+                    <div class="pp">LKR {{ number_format($pkPrices[$key], 0) }}</div>
+                    <small>{{ $pk['tagline'] }}</small>
+                    <ul>@foreach (array_slice($pk['features'], 0, 4) as $f)<li>{{ $f }}</li>@endforeach</ul>
+                </label>
+            @endforeach
+        </div>
+        <div class="ord-f">
+            <div><label for="oPhone">Your phone *</label><input id="oPhone" name="phone" required value="{{ $offer->customer?->phone }}"></div>
+            <div><label for="oEmail">Email</label><input id="oEmail" name="email" type="email" value="{{ $offer->customer?->email }}"></div>
+            <textarea name="note" placeholder="Anything we should know? (optional)"></textarea>
+        </div>
+        <div class="ord-err" id="ordErr"></div>
+        <button class="ord-go" id="ordGo" type="submit">Place order</button>
+    </form>
+</div>
+@endif
 
 <script>
 (() => {
@@ -493,7 +547,51 @@
             : '<span>Thanks for letting us know. Merry Christmas! 🎄</span>') + '</div></div>';
         if (choice === 'accept' && !reduce) burst();
     };
-    document.getElementById('yes')?.addEventListener('click', () => respond('accept'));
+    const ord = document.getElementById('ord'), ordForm = document.getElementById('ordForm');
+    const isSample = @json(! $offer->exists);
+    const fmt = n => Number(n).toLocaleString('en-US', {maximumFractionDigits: 0});
+    const picked = () => ordForm.querySelector('input[name=package]:checked');
+    const refreshGo = () => {
+        const p = picked(); if (!p) return;
+        xmas.dataset.level = p.dataset.level;
+        document.getElementById('ordGo').textContent = 'Place order · LKR ' + fmt(p.dataset.price);
+    };
+    const closeOrd = () => { ord.classList.remove('show'); xmas.dataset.level = picked()?.dataset.level || xmas.dataset.level; };
+    document.getElementById('yes')?.addEventListener('click', () => { ord.classList.add('show'); refreshGo(); });
+    document.getElementById('ordX')?.addEventListener('click', closeOrd);
+    ord?.addEventListener('click', e => { if (e.target === ord) closeOrd(); });
+    ordForm?.addEventListener('change', refreshGo);
+    ordForm?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const go = document.getElementById('ordGo'), err = document.getElementById('ordErr');
+        err.textContent = ''; go.disabled = true;
+        const p = picked();
+        let order;
+        try {
+            if (isSample) {
+                order = {package: p.closest('label').querySelector('b').textContent.replace(/★/g, '').trim(), amount: fmt(p.dataset.price), invoice: 'INV-SAMPLE', bank: {}};
+            } else {
+                const res = await fetch(@json(route('christmas.order', $offer->token)), {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content},
+                    body: JSON.stringify(Object.fromEntries(new FormData(ordForm))),
+                });
+                const json = await res.json();
+                if (!res.ok) throw new Error(Object.values(json.errors || {}).flat()[0] || json.message || 'Could not place the order.');
+                order = json.order;
+            }
+        } catch (ex) {
+            err.textContent = ex.message; go.disabled = false; return;
+        }
+        ord.classList.remove('show');
+        const ok = '<span class="ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+        const bank = Object.entries(order.bank || {}).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+        bar.innerHTML = '<div class="bar-main"><div class="done" style="flex-wrap:wrap">' + ok
+            + `<span>Order placed! ${order.package} package · LKR ${order.amount} · invoice ${order.invoice}. We'll contact you shortly to get your website decorated.</span>`
+            + (bank ? `<div class="bank" style="flex-basis:100%"><div style="color:#ffd36a">Pay by bank transfer (use the invoice number as reference):</div>${bank}</div>` : '')
+            + '</div></div>';
+        if (!reduce) burst();
+    });
     document.getElementById('no')?.addEventListener('click', () => respond('decline'));
 })();
 </script>

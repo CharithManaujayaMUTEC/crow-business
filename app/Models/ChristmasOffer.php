@@ -11,6 +11,7 @@ class ChristmasOffer extends Model
     protected $fillable = [
         'customer_id', 'token', 'website_url', 'package', 'price', 'message', 'valid_until', 'status',
         'email_sent_at', 'sms_sent_at', 'first_viewed_at', 'last_viewed_at', 'view_count', 'responded_at',
+        'ordered_package', 'ordered_price', 'order_phone', 'order_email', 'order_note', 'ordered_at', 'invoice_id',
     ];
 
     protected $casts = [
@@ -21,6 +22,8 @@ class ChristmasOffer extends Model
         'first_viewed_at' => 'datetime',
         'last_viewed_at' => 'datetime',
         'responded_at' => 'datetime',
+        'ordered_at' => 'datetime',
+        'ordered_price' => 'decimal:2',
     ];
 
     protected static function booted(): void
@@ -28,6 +31,11 @@ class ChristmasOffer extends Model
         static::creating(function (self $offer): void {
             $offer->token ??= Str::random(40);
         });
+    }
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
     }
 
     public function customer(): BelongsTo

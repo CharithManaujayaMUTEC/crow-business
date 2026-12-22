@@ -163,17 +163,22 @@ class SmsNotificationTemplateResource extends Resource
             ->action(function (array $data, ?SmsNotificationTemplate $record = null) use ($templates): void {
                 $sms = app(NotifySmsService::class);
                 $results = ['sent' => 0, 'disabled' => 0, 'failed' => 0];
+                $firstError = null;
 
                 foreach ($templates($data, $record) as $template) {
                     $log = $sms->sendTemplateTest($template, $data['phone']);
                     $results[$log->status] = ($results[$log->status] ?? 0) + 1;
+
+                    if ($log->status === 'failed') {
+                        $firstError ??= $log->provider_response;
+                    }
                 }
 
                 $summary = collect($results)->filter()->map(fn ($n, $k) => "{$n} {$k}")->implode(', ');
 
                 $notification = Notification::make()
                     ->title('Test messages processed')
-                    ->body($summary . ($results['disabled'] ? ' - SMS is disabled in SMS Settings, so nothing was delivered (see SMS Logs).' : ''));
+                    ->body($summary . ($firstError ? ' - Provider said: ' . \Illuminate\Support\Str::limit($firstError, 300) : '') . ($results['disabled'] ? ' - SMS is disabled in SMS Settings, so nothing was delivered (see SMS Logs).' : ''));
 
                 ($results['failed'] ? $notification->danger() : ($results['disabled'] ? $notification->warning() : $notification->success()))->send();
             });

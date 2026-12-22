@@ -151,8 +151,8 @@ class NotifySmsService
                 'reference_type' => $referenceType,
                 'reference_id' => $referenceId,
                 'message' => $message,
-                'status' => $response->successful() ? 'sent' : 'failed',
-                'provider_response' => $response->body(),
+                'status' => $this->deliveredOk($response) ? 'sent' : 'failed',
+                'provider_response' => 'HTTP ' . $response->status() . ' ' . $response->body(),
                 'sent_at' => now(),
             ]);
         } catch (\Throwable $exception) {
@@ -168,6 +168,18 @@ class NotifySmsService
                 'sent_at' => now(),
             ]);
         }
+    }
+
+    /** Notify.lk can answer HTTP 200 with {"status":"error", ...}, so check the body too. */
+    protected function deliveredOk(\Illuminate\Http\Client\Response $response): bool
+    {
+        if (! $response->successful()) {
+            return false;
+        }
+
+        $status = $response->json('status');
+
+        return $status === null || strtolower((string) $status) === 'success';
     }
 
     protected function renderTemplate(

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ChristmasOffer;
 use App\Services\ChristmasOfferService;
+use App\Services\ChristmasOrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -62,6 +63,28 @@ class ChristmasDemoController extends Controller
             'embed' => false,
             'company' => 'Sample Company',
             'daysLeft' => (int) now()->startOfDay()->diffInDays($christmas),
+        ]);
+    }
+
+    public function order(Request $request, string $token, ChristmasOrderService $orders): JsonResponse
+    {
+        $data = $request->validate([
+            'package' => ['required', 'in:' . implode(',', array_keys(config('christmas.packages')))],
+            'phone' => ['required', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $offer = ChristmasOffer::query()->with('customer')->where('token', $token)->firstOrFail();
+        $offer = $orders->place($offer, $data['package'], $data);
+
+        return response()->json([
+            'order' => [
+                'package' => config("christmas.packages.{$offer->ordered_package}.name"),
+                'amount' => number_format((float) $offer->ordered_price, 2),
+                'invoice' => $offer->invoice?->number,
+                'bank' => $orders->bankDetails(),
+            ],
         ]);
     }
 

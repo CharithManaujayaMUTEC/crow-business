@@ -44,6 +44,7 @@ class RepliesRelationManager extends RelationManager
                 CreateAction::make()
                     ->label('Reply')
                     ->icon('heroicon-o-paper-airplane')
+                    ->visible(fn () => auth()->user()?->can('Update:Ticket'))
                     ->mutateDataUsing(function (array $data): array {
                         $data['user_id'] = auth()->id();
                         $data['author_name'] = auth()->user()?->name ?? 'Crow.lk Support';

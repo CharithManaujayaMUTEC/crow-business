@@ -47,7 +47,43 @@ class ChristmasOfferTest extends TestCase
         Http::fake(['*' => Http::response('ok', 200, ['X-Frame-Options' => 'DENY'])]);
         $offer = $this->offer(['package' => 'sparkle', 'price' => 7500]);
 
-        $this->get($offer->publicUrl())->assertOk()->assertDontSee('class="greet"', false)->assertDontSee('class="sleigh"', false);
+        $this->get($offer->publicUrl())->assertOk()->assertSee('id="xmas" aria-hidden="true" data-level="1"', false);
+    }
+
+    public function test_customer_can_choose_a_package_and_order_it(): void
+    {
+        $offer = $this->offer(['package' => 'festive', 'price' => 11000]);
+
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'phone' => '0771234567'])
+            ->assertOk()
+            ->assertJsonPath('order.package', 'Magic')
+            ->assertJsonPath('order.amount', '20,000.00');
+
+        $offer->refresh();
+        $this->assertSame('accepted', $offer->status);
+        $this->assertSame('magic', $offer->ordered_package);
+        $this->assertSame('20000.00', $offer->invoice->total);
+        $this->assertSame('issued', $offer->invoice->status);
+
+        // a second submit must not create a second invoice
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'sparkle', 'phone' => '0771234567'])->assertOk();
+        $this->assertSame(1, \App\Models\Invoice::count());
+    }
+
+    public function test_the_offered_package_keeps_its_negotiated_price(): void
+    {
+        $offer = $this->offer(['package' => 'festive', 'price' => 11000]);
+
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'festive', 'phone' => '0771234567'])->assertOk();
+
+        $this->assertSame('11000.00', $offer->fresh()->invoice->total);
+    }
+
+    public function test_an_order_needs_a_phone_number(): void
+    {
+        $offer = $this->offer();
+
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic'])->assertStatus(422);
     }
 
     public function test_customer_can_accept(): void

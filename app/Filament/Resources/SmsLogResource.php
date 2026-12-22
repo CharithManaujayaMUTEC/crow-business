@@ -62,7 +62,8 @@ DateTimePicker::make('sent_at')
 TextColumn::make('customer.name')->searchable(),
 TextColumn::make('phone'),
 TextColumn::make('type')->badge(),
-TextColumn::make('status')->badge(),
+TextColumn::make('status')->badge()->color(fn ($state) => match ($state) { 'sent' => 'success', 'failed' => 'danger', default => 'gray' }),
+TextColumn::make('provider_response')->label('Provider response')->limit(70)->tooltip(fn ($record) => $record->provider_response)->wrap()->placeholder('-'),
 TextColumn::make('sent_at')->dateTime()
             ])
             ->headerActions([
