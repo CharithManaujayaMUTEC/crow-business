@@ -61,19 +61,20 @@ class ChristmasOfferResource extends Resource
                         ->required(),
 
                     Select::make('package')
+                        ->label('Package (optional)')
+                        ->helperText('Leave empty to let the customer choose their own package.')
+                        ->placeholder('Customer chooses')
                         ->options($packages->mapWithKeys(fn ($p, $key) => [
                             $key => $p['name'].' — LKR '.number_format($p['price']).' · '.$p['tagline'],
                         ])->all())
-                        ->required()
                         ->live()
                         ->afterStateUpdated(fn ($state, Set $set) => $set('price', $packages[$state]['price'] ?? null)),
 
                     TextInput::make('price')
-                        ->label('Price (you can change it)')
+                        ->label('Price (optional - only if you negotiated one)')
                         ->numeric()
                         ->prefix('LKR')
-                        ->minValue(1)
-                        ->required(),
+                        ->minValue(1),
 
                     DatePicker::make('valid_until')
                         ->label('Offer valid until'),
@@ -92,8 +93,8 @@ class ChristmasOfferResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('customer.name')->label('Customer')->searchable()->sortable(),
-                TextColumn::make('package')->badge()->formatStateUsing(fn ($state) => config("christmas.packages.$state.name", $state)),
-                TextColumn::make('price')->money('LKR')->sortable(),
+                TextColumn::make('package')->badge()->placeholder('Customer chooses')->formatStateUsing(fn ($state) => config("christmas.packages.$state.name", $state)),
+                TextColumn::make('price')->money('LKR')->placeholder('-')->sortable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     'accepted' => 'success',
                     'declined' => 'danger',
@@ -116,7 +117,7 @@ class ChristmasOfferResource extends Resource
                     ->icon('heroicon-o-paper-airplane')
                     ->color('success')
                     ->modalHeading('Send Christmas preview link')
-                    ->modalDescription(fn (ChristmasOffer $r) => "{$r->customer->name} will receive the private link with the {$r->packageConfig()['name']} package at LKR ".number_format((float) $r->price, 2).'.')
+                    ->modalDescription(fn (ChristmasOffer $r) => "{$r->customer->name} will receive the private link. ".($r->customerChooses() ? 'They will choose their own package.' : "Package: {$r->packageConfig()['name']} at LKR ".number_format($r->displayPrice(), 2).'.'))
                     ->schema([
                         CheckboxList::make('channels')
                             ->options(['email' => 'Email', 'sms' => 'SMS'])

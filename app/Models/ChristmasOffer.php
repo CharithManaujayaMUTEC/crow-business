@@ -52,15 +52,39 @@ class ChristmasOffer extends Model
     /** @return array{name:string,level:int,price:int|float,tagline:string,features:array<int,string>} */
     public function packageConfig(): array
     {
-        return config('christmas.packages.'.$this->package) ?? config('christmas.packages.festive');
+        if ($this->package && config('christmas.packages.'.$this->package)) {
+            return config('christmas.packages.'.$this->package);
+        }
+
+        // No package fixed by staff: the customer picks on the page.
+        $all = collect(config('christmas.packages'));
+
+        return [
+            'name' => 'Christmas',
+            'level' => (int) $all->max('level'),
+            'price' => $this->displayPrice(),
+            'tagline' => 'Choose the package that suits you',
+            'features' => [],
+        ];
+    }
+
+    /** Negotiated price, or the cheapest package price when the customer chooses. */
+    public function displayPrice(): float
+    {
+        if ((float) $this->price > 0) {
+            return (float) $this->price;
+        }
+
+        return (float) collect(config('christmas.packages'))->min('price');
+    }
+
+    public function customerChooses(): bool
+    {
+        return ! $this->package;
     }
 
     public function sendableGuard(): ?string
     {
-        if (! $this->package || (float) $this->price <= 0) {
-            return 'Choose a package and set a price before sending.';
-        }
-
         return null;
     }
 }

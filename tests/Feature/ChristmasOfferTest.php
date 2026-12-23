@@ -99,11 +99,16 @@ class ChristmasOfferTest extends TestCase
         $this->get('/christmas/does-not-exist')->assertNotFound();
     }
 
-    public function test_sending_requires_a_package_and_a_price(): void
+    public function test_offer_without_package_lets_the_customer_choose_and_order(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $offer = $this->offer(['package' => null, 'price' => null]);
 
-        app(ChristmasOfferService::class)->send($this->offer(['price' => 0]), ['email']);
+        $this->get(route('christmas.demo', $offer->token))->assertOk()->assertSee('Choose your package');
+
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'phone' => '0771234567'])
+            ->assertOk();
+        $this->assertSame('magic', $offer->fresh()->ordered_package);
+        $this->assertNotNull($offer->fresh()->invoice_id);
     }
 
     public function test_email_is_sent_and_recorded(): void

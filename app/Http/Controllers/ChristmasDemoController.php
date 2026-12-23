@@ -101,7 +101,7 @@ class ChristmasDemoController extends Controller
         if ($data['choice'] === 'accept' && ($to = config('christmas.notify_email'))) {
             $name = $offer->customer->company_name ?: $offer->customer->name;
             Mail::raw(
-                "{$name} accepted the {$offer->packageConfig()['name']} Christmas package (LKR ".number_format((float) $offer->price, 2).") for {$offer->website_url}.",
+                "{$name} accepted the {$offer->packageConfig()['name']} Christmas package (LKR ".number_format($offer->displayPrice(), 2).") for {$offer->website_url}.",
                 fn ($mail) => $mail->to($to)->subject("🎄 Christmas offer accepted: {$name}")
             );
         }

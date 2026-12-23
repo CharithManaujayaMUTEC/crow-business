@@ -318,12 +318,12 @@
             <div class="who">
                 <span class="emblem"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 2l1.7 3.7 4 .5-3 2.7.9 4L12 11l-3.6 1.9.9-4-3-2.7 4-.5z" fill="url(#gGold)"/><path d="M12 11l7 9H5z" fill="#34d399"/><path d="M12 15l5 6H7z" fill="#10b981"/></svg></span>
                 <div style="min-width:0">
-                    <div class="kick"><span>{{ $package['name'] }} package</span><span class="stars">{{ str_repeat('★', (int) $package['level']) }}</span></div>
+                    <div class="kick"><span>{{ $offer->customerChooses() ? 'Choose your package' : $package['name'].' package' }}</span><span class="stars">{{ str_repeat('★', (int) $package['level']) }}</span></div>
                     <h2>{{ $company }}</h2>
                     <p>{{ $package['tagline'] }}@if($offer->valid_until) · valid until {{ $offer->valid_until->format('d M Y') }}@endif</p>
                 </div>
             </div>
-            <div class="price"><div class="amt"><small>LKR</small>{{ number_format((float) $offer->price, 0) }}</div><div class="once">one-time price</div></div>
+            <div class="price"><div class="amt"><small>{{ $offer->customerChooses() ? 'from LKR' : 'LKR' }}</small>{{ number_format($offer->displayPrice(), 0) }}</div><div class="once">one-time price</div></div>
             <div class="act">
                 <button class="sw" id="toggle" type="button" role="switch" aria-checked="true"><i></i><span>Decorations</span></button>
                 <button class="icon" id="info" type="button" aria-label="What's included" aria-expanded="false" title="What's included"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 15l6-6 6 6" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -347,7 +347,7 @@
         <div class="pk">
             @foreach ($packages as $key => $pk)
                 <label>
-                    <input type="radio" name="package" value="{{ $key }}" data-level="{{ $pk['level'] }}" data-price="{{ $pkPrices[$key] }}" @checked($key === $offer->package)>
+                    <input type="radio" name="package" required value="{{ $key }}" data-level="{{ $pk['level'] }}" data-price="{{ $pkPrices[$key] }}" @checked($key === $offer->package)>
                     <b>{{ $pk['name'] }} {{ str_repeat('★', (int) $pk['level']) }}</b>
                     <div class="pp">LKR {{ number_format($pkPrices[$key], 0) }}</div>
                     <small>{{ $pk['tagline'] }}</small>

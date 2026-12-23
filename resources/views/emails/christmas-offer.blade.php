@@ -15,8 +15,8 @@
     @endif
     <tr><td style="padding:22px 32px;text-align:center;">
       <div style="display:inline-block;background:#0b1f17;border:1px solid #2c6b50;border-radius:14px;padding:14px 22px;color:#fff;">
-        <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#f5c518;">{{ $package['name'] }} package</div>
-        <div style="font-size:26px;font-weight:bold;margin-top:4px;">LKR {{ number_format((float) $offer->price, 2) }}</div>
+        <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#f5c518;">{{ $offer->customerChooses() ? 'Choose your package' : $package['name'].' package' }}</div>
+        <div style="font-size:26px;font-weight:bold;margin-top:4px;">{{ $offer->customerChooses() ? 'From ' : '' }}LKR {{ number_format($offer->displayPrice(), 2) }}</div>
         <div style="font-size:13px;color:#b9d8c8;margin-top:2px;">{{ $package['tagline'] }}</div>
       </div>
     </td></tr>
