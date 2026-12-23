@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ChristmasOffer;
 use App\Services\ChristmasOfferService;
 use App\Services\ChristmasOrderService;
+use App\Services\PayHereService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -66,26 +67,63 @@ class ChristmasDemoController extends Controller
         ]);
     }
 
-    public function order(Request $request, string $token, ChristmasOrderService $orders): JsonResponse
+    public function order(Request $request, string $token, ChristmasOrderService $orders, PayHereService $payhere): JsonResponse
     {
         $data = $request->validate([
             'package' => ['required', 'in:' . implode(',', array_keys(config('christmas.packages')))],
+            'payment_method' => ['required', 'in:card,bank'],
             'phone' => ['required', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:190'],
             'note' => ['nullable', 'string', 'max:1000'],
+            'slip' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ]);
+
+        if ($data['payment_method'] === 'card' && ! $payhere->configured()) {
+            return response()->json(['message' => 'Card payment is not available right now. Please choose bank deposit.'], 422);
+        }
 
         $offer = ChristmasOffer::query()->with('customer')->where('token', $token)->firstOrFail();
+
+        if ($request->hasFile('slip')) {
+            $data['slip_path'] = $request->file('slip')->store('christmas-slips', 'public');
+        }
+
         $offer = $orders->place($offer, $data['package'], $data);
 
-        return response()->json([
-            'order' => [
-                'package' => config("christmas.packages.{$offer->ordered_package}.name"),
-                'amount' => number_format((float) $offer->ordered_price, 2),
-                'invoice' => $offer->invoice?->number,
-                'bank' => $orders->bankDetails(),
-            ],
-        ]);
+        $response = [
+            'package' => config("christmas.packages.{$offer->ordered_package}.name"),
+            'amount' => number_format((float) $offer->ordered_price, 2),
+            'invoice' => $offer->invoice?->number,
+            'bank' => $orders->bankDetails(),
+            'method' => $offer->payment_method,
+        ];
+
+        if ($offer->payment_method === 'card' && ! $offer->paid_at) {
+            $response['payhere'] = $payhere->checkout($offer);
+        }
+
+        return response()->json(['order' => $response]);
+    }
+
+    /** PayHere server callback: marks the invoice paid once the signature checks out. */
+    public function payhereNotify(Request $request, PayHereService $payhere, ChristmasOrderService $orders)
+    {
+        $d = $request->all();
+
+        if (! $payhere->validNotification($d)) {
+            return response('invalid', 400);
+        }
+
+        if ((string) ($d['status_code'] ?? '') === '2') {
+            $offer = ChristmasOffer::query()->with(['customer', 'invoice'])
+                ->whereHas('invoice', fn ($q) => $q->where('number', $d['order_id']))->first();
+
+            if ($offer && abs((float) $d['payhere_amount'] - (float) $offer->ordered_price) < 0.01) {
+                $orders->markPaid($offer, (string) ($d['payment_id'] ?? 'payhere'), (float) $d['payhere_amount']);
+            }
+        }
+
+        return response('ok');
     }
 
     public function respond(Request $request, string $token): JsonResponse

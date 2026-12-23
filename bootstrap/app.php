@@ -13,7 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // PayHere server-to-server callback (verified by its md5 signature instead).
+        $middleware->preventRequestForgery(except: ['payhere/notify']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

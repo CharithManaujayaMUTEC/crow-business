@@ -17,7 +17,7 @@ class ChristmasOfferTest extends TestCase
 
     private function offer(array $overrides = []): ChristmasOffer
     {
-        $customer = Customer::create(['name' => 'Nimal', 'company_name' => 'Nimal Cafe', 'email' => 'nimal@example.lk', 'phone' => '0771234567']);
+        $customer = Customer::create(['name' => 'Nimal', 'company_name' => 'Nimal Cafe', 'email' => 'nimal@example.lk', 'payment_method' => 'bank', 'phone' => '0771234567']);
 
         return ChristmasOffer::create(array_merge([
             'customer_id' => $customer->id,
@@ -54,7 +54,7 @@ class ChristmasOfferTest extends TestCase
     {
         $offer = $this->offer(['package' => 'festive', 'price' => 11000]);
 
-        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'phone' => '0771234567'])
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'payment_method' => 'bank', 'phone' => '0771234567'])
             ->assertOk()
             ->assertJsonPath('order.package', 'Magic')
             ->assertJsonPath('order.amount', '20,000.00');
@@ -66,7 +66,7 @@ class ChristmasOfferTest extends TestCase
         $this->assertSame('issued', $offer->invoice->status);
 
         // a second submit must not create a second invoice
-        $this->postJson(route('christmas.order', $offer->token), ['package' => 'sparkle', 'phone' => '0771234567'])->assertOk();
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'sparkle', 'payment_method' => 'bank', 'phone' => '0771234567'])->assertOk();
         $this->assertSame(1, \App\Models\Invoice::count());
     }
 
@@ -74,7 +74,7 @@ class ChristmasOfferTest extends TestCase
     {
         $offer = $this->offer(['package' => 'festive', 'price' => 11000]);
 
-        $this->postJson(route('christmas.order', $offer->token), ['package' => 'festive', 'phone' => '0771234567'])->assertOk();
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'festive', 'payment_method' => 'bank', 'phone' => '0771234567'])->assertOk();
 
         $this->assertSame('11000.00', $offer->fresh()->invoice->total);
     }
@@ -83,7 +83,7 @@ class ChristmasOfferTest extends TestCase
     {
         $offer = $this->offer();
 
-        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic'])->assertStatus(422);
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'payment_method' => 'bank'])->assertStatus(422);
     }
 
     public function test_customer_can_accept(): void
@@ -105,7 +105,7 @@ class ChristmasOfferTest extends TestCase
 
         $this->get(route('christmas.demo', $offer->token))->assertOk()->assertSee('Choose your package');
 
-        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'phone' => '0771234567'])
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'payment_method' => 'bank', 'phone' => '0771234567'])
             ->assertOk();
         $this->assertSame('magic', $offer->fresh()->ordered_package);
         $this->assertNotNull($offer->fresh()->invoice_id);
@@ -122,5 +122,38 @@ class ChristmasOfferTest extends TestCase
         $this->assertNotNull($offer->fresh()->email_sent_at);
         $this->assertSame('sent', $offer->fresh()->status);
         $this->assertStringContainsString('Email sent', $results['email']);
+    }
+
+    public function test_card_order_is_paid_only_after_a_valid_payhere_callback(): void
+    {
+        \App\Models\PaymentGatewaySetting::current()->update(['payhere_enabled' => true, 'payhere_merchant_id' => '1200001', 'payhere_merchant_secret' => 'secret']);
+        Mail::fake();
+        $offer = $this->offer(['package' => null, 'price' => null]);
+
+        $res = $this->postJson(route('christmas.order', $offer->token), ['package' => 'festive', 'payment_method' => 'card', 'phone' => '0771234567'])
+            ->assertOk()->assertJsonPath('order.payhere.fields.amount', '12500.00');
+        $number = $res->json('order.payhere.fields.order_id');
+        $this->assertNull($offer->fresh()->paid_at);
+
+        $sig = fn ($amount, $status) => strtoupper(md5('1200001'.$number.$amount.'LKR'.$status.strtoupper(md5('secret'))));
+        $payload = fn ($sigv) => ['merchant_id' => '1200001', 'order_id' => $number, 'payhere_amount' => '12500.00', 'payhere_currency' => 'LKR', 'status_code' => '2', 'payment_id' => 'P1', 'md5sig' => $sigv];
+
+        $this->post('/payhere/notify', $payload('BAD'))->assertStatus(400);
+        $this->assertNull($offer->fresh()->paid_at);
+
+        $this->post('/payhere/notify', $payload($sig('12500.00', '2')))->assertOk();
+        $this->post('/payhere/notify', $payload($sig('12500.00', '2')))->assertOk(); // repeat is harmless
+
+        $this->assertNotNull($offer->fresh()->paid_at);
+        $this->assertSame('paid', $offer->fresh()->invoice->status);
+        $this->assertSame(1, $offer->fresh()->invoice->payments()->count());
+    }
+
+    public function test_card_is_refused_when_payhere_is_not_configured(): void
+    {
+        $offer = $this->offer();
+
+        $this->postJson(route('christmas.order', $offer->token), ['package' => 'magic', 'payment_method' => 'card', 'phone' => '0771234567'])
+            ->assertStatus(422);
     }
 }

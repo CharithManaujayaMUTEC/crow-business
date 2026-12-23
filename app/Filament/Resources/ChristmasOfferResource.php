@@ -106,6 +106,8 @@ class ChristmasOfferResource extends Resource
                 IconColumn::make('sms_sent_at')->label('SMS')->boolean()->state(fn (ChristmasOffer $r) => (bool) $r->sms_sent_at),
                 TextColumn::make('ordered_package')->label('Ordered')->badge()->color('success')
                     ->formatStateUsing(fn ($state) => config("christmas.packages.$state.name", $state))->placeholder('-'),
+                TextColumn::make('payment_method')->label('Payment')->badge()->placeholder('-'),
+                IconColumn::make('paid_at')->label('Paid')->boolean()->state(fn (ChristmasOffer $r) => (bool) $r->paid_at),
                 TextColumn::make('invoice.number')->label('Invoice')->placeholder('-'),
                 TextColumn::make('view_count')->label('Views')->sortable(),
                 TextColumn::make('last_viewed_at')->label('Last viewed')->since()->placeholder('Not opened yet'),

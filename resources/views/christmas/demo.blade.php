@@ -145,6 +145,20 @@
         @keyframes shine{0%,55%{left:-60%}100%{left:130%}}
         .btn-no{padding:10px 8px;font-size:13px;color:#9fb0d0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9fb0d055}
         .btn-no:hover{color:#fff}
+        .pkbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-bottom:10px}
+        .pkbar span{font-size:12.5px;color:#cbd6ec;text-shadow:0 1px 6px #000a}
+        .pkbar button{padding:8px 16px;border-radius:999px;font-weight:700;font-size:13px;color:#fff;background:rgba(10,16,34,.82);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);transition:.15s}
+        .pkbar button small{font-weight:600;color:#ffd36a;margin-left:6px}
+        .pkbar button.on{background:linear-gradient(135deg,#f5c04a,#e29a14);color:#2a1a00;border-color:#fff5}
+        .pkbar button.on small{color:#5a3a00}
+        .pay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+        .pay label{position:relative;display:block;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);cursor:pointer;font-size:13px;color:#b6c3dd}
+        .pay input{position:absolute;opacity:0}
+        .pay b{display:block;color:#fff;font-size:14.5px;margin-bottom:2px}
+        .pay label:has(input:checked){border-color:#f5c04a;background:rgba(245,192,74,.12);box-shadow:0 0 0 3px rgba(245,192,74,.2)}
+        .slipbox{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);font-size:13px;color:#cbd6ec;display:none}
+        .slipbox.show{display:block}.slipbox .bank div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}.slipbox .bank b{color:#fff}
+        .slipbox input[type=file]{margin-top:8px;color:#cbd6ec;font-size:12.5px}
         .ord{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;background:rgba(5,9,20,.55);backdrop-filter:blur(4px);padding:12px}
         .ord.show{display:flex}
         .ord-box{width:min(760px,100%);max-height:calc(100vh - 24px);overflow:auto;border-radius:24px;padding:22px;color:#fff;background:linear-gradient(180deg,#16233f,#0a1022);border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 90px -20px #000}
@@ -298,12 +312,21 @@
         <div class="bar-main"><div class="done">
             @if ($offer->status === 'accepted')
                 <span class="ok"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                <span>Thank you! We'll be in touch shortly to get your website decorated.</span>
+                <span>{{ $offer->paid_at ? 'Payment received - thank you! We will decorate your website shortly.' : "Thank you! We'll be in touch shortly to get your website decorated." }}</span>
             @else
                 <span>Thanks for letting us know. Merry Christmas! 🎄</span>
             @endif
         </div></div>
     @else
+        @if (request('paid') && ! $offer->paid_at)
+            <div class="pkbar"><span style="background:rgba(10,16,34,.9);padding:8px 14px;border-radius:999px">Your payment is being confirmed. Please refresh this page in a few seconds.</span></div>
+        @endif
+        <div class="pkbar" id="pkbar">
+            <span>See how each package looks on your site:</span>
+            @foreach (config('christmas.packages') as $key => $pk)
+                <button type="button" data-key="{{ $key }}" data-level="{{ $pk['level'] }}" data-price="{{ $pk['price'] }}" data-name="{{ $pk['name'] }}" class="{{ $key === $offer->package ? 'on' : '' }}">{{ $pk['name'] }}<small>LKR {{ number_format($pk['price']) }}</small></button>
+            @endforeach
+        </div>
         <div class="panel" id="more"><div><div class="panel-in">
             @if ($offer->message)<q>{{ $offer->message }}</q>@endif
             <ul class="feats">
@@ -360,8 +383,19 @@
             <div><label for="oEmail">Email</label><input id="oEmail" name="email" type="email" value="{{ $offer->customer?->email }}"></div>
             <textarea name="note" placeholder="Anything we should know? (optional)"></textarea>
         </div>
+        <div class="pay">
+            <label><input type="radio" name="payment_method" value="card" checked><b>Pay now by card</b>Visa, Master, Amex, eZ Cash, Genie and more - secure PayHere checkout</label>
+            <label><input type="radio" name="payment_method" value="bank"><b>Bank deposit</b>Transfer to our account and upload the slip</label>
+        </div>
+        <div class="slipbox" id="slipBox">
+            @if ($bank = app(\App\Services\ChristmasOrderService::class)->bankDetails())
+                <div class="bank">@foreach ($bank as $k => $v)<div><span>{{ $k }}</span><b>{{ $v }}</b></div>@endforeach</div>
+            @endif
+            <label for="oSlip" style="margin-top:8px;display:block">Upload your deposit slip (optional, JPG/PNG/PDF)</label>
+            <input id="oSlip" name="slip" type="file" accept=".jpg,.jpeg,.png,.pdf">
+        </div>
         <div class="ord-err" id="ordErr"></div>
-        <button class="ord-go" id="ordGo" type="submit">Place order</button>
+        <button class="ord-go" id="ordGo" type="submit">Continue</button>
     </form>
 </div>
 @endif
@@ -554,8 +588,18 @@
     const refreshGo = () => {
         const p = picked(); if (!p) return;
         xmas.dataset.level = p.dataset.level;
-        document.getElementById('ordGo').textContent = 'Place order · LKR ' + fmt(p.dataset.price);
+        const card = ordForm.querySelector('input[name=payment_method]:checked').value === 'card';
+        document.getElementById('slipBox').classList.toggle('show', !card);
+        document.getElementById('ordGo').textContent = (card ? 'Pay by card · LKR ' : 'Place order · LKR ') + fmt(p.dataset.price);
+        document.querySelectorAll('#pkbar button').forEach(b => b.classList.toggle('on', b.dataset.key === p.value));
     };
+    document.querySelectorAll('#pkbar button').forEach(b => b.addEventListener('click', () => {
+        xmas.dataset.level = b.dataset.level;
+        document.querySelectorAll('#pkbar button').forEach(x => x.classList.toggle('on', x === b));
+        const r = ordForm.querySelector(`input[name=package][value="${b.dataset.key}"]`); if (r) r.checked = true;
+        const amt = document.querySelector('.price .amt'); if (amt) amt.innerHTML = '<small>LKR</small>' + fmt(b.dataset.price);
+        const kick = document.querySelector('.kick span'); if (kick) kick.textContent = b.dataset.name + ' package';
+    }));
     const closeOrd = () => { ord.classList.remove('show'); xmas.dataset.level = picked()?.dataset.level || xmas.dataset.level; };
     document.getElementById('yes')?.addEventListener('click', () => { ord.classList.add('show'); refreshGo(); });
     document.getElementById('ordX')?.addEventListener('click', closeOrd);
@@ -569,16 +613,25 @@
         let order;
         try {
             if (isSample) {
+                if (ordForm.querySelector('input[name=payment_method]:checked').value === 'card') { err.textContent = 'Sample page: card checkout is skipped here.'; go.disabled = false; return; }
                 order = {package: p.closest('label').querySelector('b').textContent.replace(/★/g, '').trim(), amount: fmt(p.dataset.price), invoice: 'INV-SAMPLE', bank: {}};
             } else {
                 const res = await fetch(@json(route('christmas.order', $offer->token)), {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content},
-                    body: JSON.stringify(Object.fromEntries(new FormData(ordForm))),
+                    headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content},
+                    body: new FormData(ordForm),
                 });
                 const json = await res.json();
                 if (!res.ok) throw new Error(Object.values(json.errors || {}).flat()[0] || json.message || 'Could not place the order.');
                 order = json.order;
+                if (order.payhere) {
+                    const f = document.createElement('form');
+                    f.method = 'POST'; f.action = order.payhere.url;
+                    Object.entries(order.payhere.fields).forEach(([k, v]) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.appendChild(i); });
+                    document.body.appendChild(f); f.submit();
+                    go.textContent = 'Redirecting to secure payment...';
+                    return;
+                }
             }
         } catch (ex) {
             err.textContent = ex.message; go.disabled = false; return;
