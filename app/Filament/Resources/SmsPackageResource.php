@@ -57,6 +57,18 @@ class SmsPackageResource extends Resource
                 ->required()
                 ->prefix('LKR'),
 
+            TextInput::make('payment_link')
+                ->label('PayHere payment link')
+                ->required(fn ($get): bool => (bool) $get('enabled'))
+                ->url()
+                ->maxLength(2048)
+                ->rule(fn () => function ($attribute, $value, $fail) {
+                    if (filled($value) && ! preg_match('#^https://(?:www\.)?payhere\.lk/pay/[A-Za-z0-9_-]+/?$#i', (string) $value)) {
+                        $fail('Use a PayHere link such as https://payhere.lk/pay/ABC123.');
+                    }
+                })
+                ->helperText('Create a PayHere link for this package and its exact price. Automobile uses this link for checkout.'),
+
             TextInput::make('validity_days')
                 ->label('Validity (Days)')
                 ->numeric()
@@ -101,6 +113,10 @@ class SmsPackageResource extends Resource
                         fn ($state) => 'LKR ' . number_format((float) $state, 2)
                     )
                     ->sortable(),
+                TextColumn::make('payment_link')
+                    ->label('PayHere link')
+                    ->placeholder('Not set')
+                    ->limit(32),
 
                 TextColumn::make('validity_days')
                     ->label('Validity')

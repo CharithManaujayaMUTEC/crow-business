@@ -10,6 +10,7 @@ class SmsPackage extends Model
         'name',
         'sms_count',
         'price',
+        'payment_link',
         'validity_days',
         'description',
         'enabled',
