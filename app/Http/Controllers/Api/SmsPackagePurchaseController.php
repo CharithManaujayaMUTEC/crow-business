@@ -12,12 +12,21 @@ class SmsPackagePurchaseController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
-        $token = (string) config('services.sms_purchases.token');
-        abort_unless($token !== '' && hash_equals($token, (string) $request->bearerToken()), 401);
         $clientToken = (string) $request->header('X-Sms-Client-Token');
         abort_if($clientToken === '', 401);
         $client = SmsApiClient::where('token_hash', hash('sha256', $clientToken))->first();
         abort_unless($client?->enabled, 403, 'SMS client is unavailable.');
+        $token = (string) $request->bearerToken();
+        $legacyPurchaseToken = (string) config('services.sms_purchases.token');
+        $legacySmsToken = (string) config('services.sms_api.token');
+        $isAutomobileLegacyPair = $legacyPurchaseToken !== ''
+            && $legacySmsToken !== ''
+            && hash_equals($legacyPurchaseToken, $token)
+            && hash_equals($legacySmsToken, $clientToken);
+        $isClientPurchaseToken = $token !== ''
+            && $client->purchase_token_hash !== null
+            && hash_equals($client->purchase_token_hash, hash('sha256', $token));
+        abort_unless($isAutomobileLegacyPair || $isClientPurchaseToken, 401);
         $data = $request->validate([
             'order_id' => 'required|string|max:255',
             'package_id' => 'required|integer|min:1',

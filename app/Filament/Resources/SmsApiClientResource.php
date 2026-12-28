@@ -32,14 +32,21 @@ class SmsApiClientResource extends Resource
             TextInput::make('sender_id')->label('Approved sender ID')->required()->maxLength(11)
                 ->helperText('Use a sender ID approved for the notify.lk account.'),
             TextInput::make('api_token')
-                ->label('Generated API token')
-                ->default(fn (): string => Str::random(64))
-                ->visible(fn (string $operation): bool => $operation === 'create')
+                ->label('SMS API token')
+                ->default(fn (string $operation): ?string => $operation === 'create' ? Str::random(64) : null)
                 ->dehydrated(fn (string $operation): bool => $operation === 'create')
                 ->readOnly()
                 ->copyable()
-                ->required()
-                ->helperText('Copy this token into the client application as CROWDESK_API_TOKEN before saving. It cannot be recovered later.'),
+                ->required(fn (string $operation): bool => $operation === 'create')
+                ->helperText('Copy this token into the client application as CROWDESK_API_TOKEN. Older clients need a token rotation to show a value here.'),
+            TextInput::make('purchase_token')
+                ->label('Purchase token')
+                ->default(fn (string $operation): ?string => $operation === 'create' ? Str::random(64) : null)
+                ->dehydrated(fn (string $operation): bool => $operation === 'create')
+                ->readOnly()
+                ->copyable()
+                ->required(fn (string $operation): bool => $operation === 'create')
+                ->helperText('Copy this token into the client application as CROWDESK_PURCHASE_TOKEN.'),
             Toggle::make('enabled')->default(true),
         ]);
     }

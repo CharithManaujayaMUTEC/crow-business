@@ -1,8 +1,8 @@
 <?php
 
 return [
+    // Temporary CrowAutomobile compatibility pair; new clients use SMS Client tokens.
     'sms_purchases' => ['token' => env('SMS_PURCHASE_TOKEN')],
-    // Same value as Automobile CROWDESK_API_TOKEN; authorizes POST /api/v1/sms/send.
     'sms_api' => ['token' => env('SMS_API_TOKEN')],
 
     /*

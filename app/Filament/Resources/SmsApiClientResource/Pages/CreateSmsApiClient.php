@@ -11,10 +11,12 @@ class CreateSmsApiClient extends CreateRecord
     protected static string $resource = SmsApiClientResource::class;
 
     protected ?string $generatedToken = null;
+    protected ?string $generatedPurchaseToken = null;
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $this->generatedToken = $data['api_token'];
+        $this->generatedPurchaseToken = $data['purchase_token'];
 
         return $data;
     }
@@ -28,11 +30,12 @@ class CreateSmsApiClient extends CreateRecord
     {
         Notification::make()
             ->title('SMS API token generated')
-            ->body("Copy this token now and set it as CROWDESK_API_TOKEN in the client application. It will not be shown again: {$this->generatedToken}")
+            ->body("Set these in the client application. CROWDESK_API_TOKEN: {$this->generatedToken} CROWDESK_PURCHASE_TOKEN: {$this->generatedPurchaseToken}. Both remain visible on this SMS Client record.")
             ->success()
             ->persistent()
             ->send();
 
         $this->generatedToken = null;
+        $this->generatedPurchaseToken = null;
     }
 }
