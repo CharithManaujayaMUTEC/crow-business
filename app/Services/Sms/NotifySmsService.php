@@ -102,6 +102,8 @@ class NotifySmsService
         ?string $referenceType = null,
         ?int $referenceId = null,
         ?int $customerId = null,
+        ?string $senderId = null,
+        ?int $smsApiClientId = null,
     ): SmsLog {
         $settings = SmsSetting::query()->first() ?? new SmsSetting([
             'enabled' => (bool) config('services.notifylk.enabled', false),
@@ -117,9 +119,13 @@ class NotifySmsService
             $settings->country_code ?: '94'
         );
 
+        $senderId = $senderId ?? $settings->sender_id;
+
         if (! $settings->enabled) {
             return SmsLog::create([
                 'customer_id' => $customerId,
+                'sms_api_client_id' => $smsApiClientId,
+                'sender_id' => $senderId,
                 'phone' => $phone,
                 'type' => $type,
                 'reference_type' => $referenceType,
@@ -138,7 +144,7 @@ class NotifySmsService
                     [
                         'user_id' => $settings->api_user_id,
                         'api_key' => $settings->api_key,
-                        'sender_id' => $settings->sender_id,
+                        'sender_id' => $senderId,
                         'to' => $phone,
                         'message' => $message,
                     ]
@@ -146,6 +152,8 @@ class NotifySmsService
 
             return SmsLog::create([
                 'customer_id' => $customerId,
+                'sms_api_client_id' => $smsApiClientId,
+                'sender_id' => $senderId,
                 'phone' => $phone,
                 'type' => $type,
                 'reference_type' => $referenceType,
@@ -158,6 +166,8 @@ class NotifySmsService
         } catch (\Throwable $exception) {
             return SmsLog::create([
                 'customer_id' => $customerId,
+                'sms_api_client_id' => $smsApiClientId,
+                'sender_id' => $senderId,
                 'phone' => $phone,
                 'type' => $type,
                 'reference_type' => $referenceType,

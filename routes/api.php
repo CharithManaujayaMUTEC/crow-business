@@ -13,8 +13,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
 
+    Route::post('/sms-package-purchases', [\App\Http\Controllers\Api\SmsPackagePurchaseController::class, 'store'])->middleware('throttle:60,1');
+
     // Existing SMS API
     Route::get('/sms-packages', [SmsPackageController::class, 'index']);
+    Route::post('/sms/send', [\App\Http\Controllers\Api\SmsSendController::class, 'store'])->middleware('throttle:120,1');
 
     // Crow Desk authentication
     Route::post('/auth/login', [EmployeePortalController::class, 'login']);
