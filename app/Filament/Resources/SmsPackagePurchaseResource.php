@@ -4,9 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\SmsPackagePurchaseResource\Pages\ListSmsPackagePurchases;
 use App\Models\SmsPackagePurchase;
+use App\Models\SmsPackage;
+use App\Models\SmsApiClient;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Select;
+use Illuminate\Support\Str;
 use Filament\Notifications\Notification;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -34,7 +38,7 @@ class SmsPackagePurchaseResource extends Resource
 
     public static function canCreate(): bool
     {
-        return false;
+        return auth()->user()?->can('Create:SmsPackage') ?? false;
     }
 
     public static function canEdit(Model $record): bool
@@ -63,6 +67,41 @@ class SmsPackagePurchaseResource extends Resource
             TextColumn::make('payment_status')->label('Status')->badge(),
             TextColumn::make('payment_id')->label('Payment ID')->copyable(),
             TextColumn::make('purchased_at')->label('Purchased')->dateTime()->sortable(),
+        ])->headerActions([
+            Action::make('activateManualPurchase')
+                ->label('Activate package manually')
+                ->visible(fn (): bool => static::canCreate())
+                ->schema([
+                    Select::make('sms_api_client_id')->label('Business')->options(fn () => SmsApiClient::where('enabled', true)->orderBy('name')->pluck('name', 'id'))->searchable()->required(),
+                    Select::make('package_id')->label('SMS package')->options(fn () => SmsPackage::where('enabled', true)->orderBy('sort_order')->pluck('name', 'id'))->searchable()->required(),
+                    TextInput::make('payment_id')->label('Payment reference')->required()->maxLength(255)
+                        ->helperText('Enter a unique reference for this manual activation.'),
+                ])
+                ->requiresConfirmation()
+                ->modalDescription('This immediately activates the selected package for the business through its SMS purchase feed.')
+                ->action(function (array $data): void {
+                    $package = SmsPackage::where('enabled', true)->findOrFail($data['package_id']);
+                    $client = SmsApiClient::where('enabled', true)->findOrFail($data['sms_api_client_id']);
+                    abort_if(SmsPackagePurchase::withTrashed()->where('payment_id', $data['payment_id'])->exists(), 409, 'Payment reference already used.');
+                    SmsPackagePurchase::create([
+                        'order_id' => 'MANUAL-SMS-'.Str::upper(Str::random(20)),
+                        'sms_api_client_id' => $client->id,
+                        'package_id' => $package->id,
+                        'package_name' => $package->name,
+                        'sms_count' => $package->sms_count,
+                        'validity_days' => $package->validity_days,
+                        'amount' => $package->price,
+                        'currency' => 'LKR',
+                        'payment_method' => 'manual',
+                        'payment_status' => 'paid',
+                        'payment_id' => $data['payment_id'],
+                        'purchased_at' => now(),
+                        'confirmed_at' => now(),
+                        'confirmed_by' => auth()->id(),
+                        'buyer' => ['first_name' => $client->name, 'email' => auth()->user()->email],
+                    ]);
+                    Notification::make()->title('SMS package activated')->success()->send();
+                }),
         ])->recordActions([
             Action::make('confirmPayment')
                 ->label('Confirm payment')

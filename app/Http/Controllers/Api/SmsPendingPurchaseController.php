@@ -79,4 +79,24 @@ class SmsPendingPurchaseController extends Controller
             'confirmed_at' => $purchase->confirmed_at?->toIso8601String(),
         ]]);
     }
+
+    public function manualPurchases(Request $request): JsonResponse
+    {
+        $client = $this->client($request);
+        $purchases = SmsPackagePurchase::where('sms_api_client_id', $client->id)
+            ->where('payment_method', 'manual')->where('payment_status', 'paid')
+            ->orderBy('id')->get();
+
+        return response()->json(['success' => true, 'data' => $purchases->map(fn (SmsPackagePurchase $purchase): array => [
+            'order_id' => $purchase->order_id,
+            'package_id' => $purchase->package_id,
+            'package_name' => $purchase->package_name,
+            'sms_count' => $purchase->sms_count,
+            'validity_days' => $purchase->validity_days,
+            'amount' => $purchase->amount,
+            'currency' => $purchase->currency,
+            'payment_id' => $purchase->payment_id,
+            'purchased_at' => $purchase->purchased_at?->toIso8601String(),
+        ])->values()]);
+    }
 }

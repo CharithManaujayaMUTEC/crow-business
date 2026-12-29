@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->group(function () {
+    Route::get('/sms-package-purchases/manual', [\App\Http\Controllers\Api\SmsPendingPurchaseController::class, 'manualPurchases'])->middleware('throttle:120,1');
     Route::post('/sms-package-purchases/pending', [\App\Http\Controllers\Api\SmsPendingPurchaseController::class, 'store'])->middleware('throttle:60,1');
     Route::get('/sms-package-purchases/{orderId}/status', [\App\Http\Controllers\Api\SmsPendingPurchaseController::class, 'show'])->middleware('throttle:120,1');
 
