@@ -68,11 +68,20 @@ class Invoice extends Model
 
         $paid = (float) $this->payments()->sum('amount');
 
-        $this->updateQuietly([
+        $balance = round(max(0, $total - $paid), 2);
+
+        $attributes = [
             'subtotal' => $subtotal,
             'total' => $total,
-            'balance' => max(0, $total - $paid),
-        ]);
+            'balance' => $balance,
+        ];
+
+        // Keep paid / partially paid in step with the money actually received.
+        if ($paid > 0 && ! in_array($this->status, ['cancelled'], true)) {
+            $attributes['status'] = $balance <= 0 ? 'paid' : 'partially_paid';
+        }
+
+        $this->updateQuietly($attributes);
     }
 
     protected static function booted(): void

@@ -20,6 +20,14 @@ class EditInvoice extends EditRecord
         }
     }
 
+    protected function afterSave(): void
+    {
+        // Items may have been added, changed or removed: settle totals, balance and status on the server.
+        $this->record->refresh()->recalculateTotals();
+
+        $this->refreshFormData(['subtotal', 'total', 'balance', 'status']);
+    }
+
     protected function getHeaderActions(): array
     {
         return [

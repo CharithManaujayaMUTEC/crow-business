@@ -40,6 +40,23 @@ class InvoiceResource extends Resource
     protected static ?int $navigationSort = 20;
     protected static ?string $model = Invoice::class;
 
+    /** Recompute subtotal / total / balance from the items on screen (prefix climbs out of a repeater row). */
+    public static function syncTotals(Get $get, Set $set, string $prefix = '', bool $creating = false): void
+    {
+        $subtotal = collect($get($prefix.'items') ?? [])->sum(
+            fn ($item) => round((float) ($item['quantity'] ?? 0) * (float) ($item['unit_price'] ?? 0), 2)
+        );
+
+        $total = max(0, $subtotal - (float) ($get($prefix.'discount') ?? 0) + (float) ($get($prefix.'tax') ?? 0));
+
+        $set($prefix.'subtotal', round($subtotal, 2));
+        $set($prefix.'total', round($total, 2));
+
+        if ($creating) {
+            $set($prefix.'balance', round($total, 2));
+        }
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -67,7 +84,25 @@ class InvoiceResource extends Resource
                             'cancelled' => 'Cancelled',
                         ])
                         ->default('issued')
+                        ->live()
                         ->required(),
+
+                    Select::make('payment_method')
+                        ->label('Payment method')
+                        ->options(['bank' => 'Bank Transfer', 'cash' => 'Cash', 'card' => 'Card', 'online' => 'Online'])
+                        ->default('bank')
+                        ->dehydrated(false)
+                        ->visible(fn (Get $get, string $operation) => $operation === 'create' && in_array($get('status'), ['paid', 'partially_paid'], true)),
+
+                    TextInput::make('amount_paid')
+                        ->label('Amount already paid')
+                        ->numeric()
+                        ->prefix('LKR')
+                        ->minValue(0.01)
+                        ->helperText('A payment for this amount is added to Payments automatically.')
+                        ->dehydrated(false)
+                        ->required(fn (Get $get) => $get('status') === 'partially_paid')
+                        ->visible(fn (Get $get, string $operation) => $operation === 'create' && $get('status') === 'partially_paid'),
 
                     DatePicker::make('issued_at')
                         ->default(now())
@@ -102,12 +137,13 @@ class InvoiceResource extends Resource
                                 ])
                                 ->required()
                                 ->live()
-                                ->afterStateUpdated(function (Set $set) {
+                                ->afterStateUpdated(function (Get $get, Set $set) {
                                     $set('item_id', null);
                                     $set('description', null);
                                     $set('unit_price', 0);
                                     $set('tax_rate', 0);
                                     $set('total', 0);
+                                    static::syncTotals($get, $set, '../../');
                                 }),
 
                             Select::make('item_id')
@@ -192,6 +228,7 @@ class InvoiceResource extends Resource
                                     $quantity = (float) ($get('quantity') ?? 1);
 
                                     $set('total', round($quantity * (float) $price, 2));
+                                    static::syncTotals($get, $set, '../../');
                                 }),
 
                             Textarea::make('description')
@@ -212,6 +249,7 @@ class InvoiceResource extends Resource
                                             2
                                         )
                                     );
+                                    static::syncTotals($get, $set, '../../');
                                 }),
 
                             TextInput::make('unit_price')
@@ -228,6 +266,7 @@ class InvoiceResource extends Resource
                                             2
                                         )
                                     );
+                                    static::syncTotals($get, $set, '../../');
                                 }),
 
                             TextInput::make('tax_rate')
@@ -245,38 +284,48 @@ class InvoiceResource extends Resource
                         ->columns(2)
                         ->defaultItems(1)
                         ->addActionLabel('Add Item')
+                        ->live()
+                        ->afterStateUpdated(fn (Get $get, Set $set, string $operation) => static::syncTotals($get, $set, '', $operation === 'create'))
                         ->reorderable()
                         ->collapsible()
                         ->columnSpanFull(),
                 ]),
 
             Section::make('Totals & Notes')
+                ->description('Calculated automatically from the items. Adjust the discount or tax if needed.')
                 ->schema([
                     TextInput::make('subtotal')
                         ->numeric()
                         ->prefix('LKR')
-                        ->default(0),
+                        ->default(0)
+                        ->readOnly(),
 
                     TextInput::make('discount')
                         ->numeric()
                         ->prefix('LKR')
-                        ->default(0),
+                        ->default(0)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn (Get $get, Set $set, string $operation) => static::syncTotals($get, $set, '', $operation === 'create')),
 
                     TextInput::make('tax')
                         ->numeric()
                         ->prefix('LKR')
-                        ->default(0),
+                        ->default(0)
+                        ->live(onBlur: true)
+                        ->afterStateUpdated(fn (Get $get, Set $set, string $operation) => static::syncTotals($get, $set, '', $operation === 'create')),
 
                     TextInput::make('total')
                         ->numeric()
                         ->prefix('LKR')
                         ->default(0)
+                        ->readOnly()
                         ->required(),
 
                     TextInput::make('balance')
                         ->numeric()
                         ->prefix('LKR')
-                        ->default(0),
+                        ->default(0)
+                        ->readOnly(),
 
                     Textarea::make('notes')
                         ->columnSpanFull(),
