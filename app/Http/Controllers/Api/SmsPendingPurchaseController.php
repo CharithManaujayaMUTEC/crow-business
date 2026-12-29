@@ -66,7 +66,7 @@ class SmsPendingPurchaseController extends Controller
     public function show(Request $request, string $orderId): JsonResponse
     {
         $client = $this->client($request);
-        $purchase = SmsPackagePurchase::where('order_id', $orderId)
+        $purchase = SmsPackagePurchase::withTrashed()->where('order_id', $orderId)
             ->where('sms_api_client_id', $client->id)->firstOrFail();
 
         return response()->json(['success' => true, 'data' => [

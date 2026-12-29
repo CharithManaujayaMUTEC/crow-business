@@ -5,6 +5,7 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\SmsPackagePurchaseResource\Pages\ListSmsPackagePurchases;
 use App\Models\SmsPackagePurchase;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use BackedEnum;
@@ -13,6 +14,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Collection;
 use UnitEnum;
 
 class SmsPackagePurchaseResource extends Resource
@@ -85,6 +87,35 @@ class SmsPackagePurchaseResource extends Resource
                     });
                     Notification::make()->title('Payment confirmed')->success()->send();
                 }),
+            Action::make('cancelPayment')
+                ->label('Cancel request')
+                ->color('danger')
+                ->visible(fn (SmsPackagePurchase $record): bool => $record->payment_status === 'pending'
+                    && $record->payment_method === 'payhere-link'
+                    && (auth()->user()?->can('Update:SmsPackage') ?? false))
+                ->requiresConfirmation()
+                ->modalDescription('Cancel this request only after checking that no payment was received. The buyer will not receive SMS credits.')
+                ->action(function (SmsPackagePurchase $record): void {
+                    DB::transaction(function () use ($record): void {
+                        $purchase = SmsPackagePurchase::lockForUpdate()->findOrFail($record->id);
+                        abort_unless($purchase->payment_status === 'pending' && $purchase->payment_method === 'payhere-link', 409);
+                        $purchase->update(['payment_status' => 'cancelled']);
+                    });
+                    Notification::make()->title('Purchase request cancelled')->success()->send();
+                }),
+        ])->toolbarActions([
+            BulkAction::make('deleteCancelled')
+                ->label('Delete cancelled')
+                ->color('danger')
+                ->requiresConfirmation()
+                ->modalDescription('Only cancelled purchase requests will be deleted. Paid purchases are retained.')
+                ->visible(fn (): bool => auth()->user()?->can('DeleteAny:SmsPackage') ?? false)
+                ->action(function (Collection $records): void {
+                    $deleted = SmsPackagePurchase::whereKey($records->pluck('id'))
+                        ->where('payment_status', 'cancelled')->delete();
+                    Notification::make()->title("Deleted {$deleted} cancelled requests")->success()->send();
+                })
+                ->deselectRecordsAfterCompletion(),
         ])->defaultSort('created_at', 'desc');
     }
 
