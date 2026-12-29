@@ -15,6 +15,6 @@ class SmsPackagePurchase extends Model
 
     protected function casts(): array
     {
-        return ['buyer' => 'array', 'purchased_at' => 'datetime', 'amount' => 'decimal:2'];
+        return ['buyer' => 'array', 'purchased_at' => 'datetime', 'confirmed_at' => 'datetime', 'amount' => 'decimal:2'];
     }
 }
